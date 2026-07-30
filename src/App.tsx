@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { motion } from "motion/react";
+import { Analytics } from "@vercel/analytics/react";
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
 import ImpactNumbers from "./components/ImpactNumbers";
@@ -376,6 +377,9 @@ export default function App() {
           <ArrowUp className="w-4.5 h-4.5" />
         </button>
       )}
+
+      {/* Vercel Web Analytics */}
+      <Analytics />
 
     </div>
   );
