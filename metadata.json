@@ -1,0 +1,8 @@
+{
+  "name": "SKARTO",
+  "description": "Global business consulting and innovation firm, merging strategic authority, digital transformation, and human-centric design.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
