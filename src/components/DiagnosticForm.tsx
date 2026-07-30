@@ -1,25 +1,14 @@
 import { useState, ChangeEvent, FormEvent } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { DiagnosticInput, DiagnosticResult } from "../types";
-import { MOCK_DIAGNOSTIC_RESPONSE } from "../data";
+import { DiagnosticInput } from "../types";
 import { 
   Zap, 
-  ArrowRight, 
-  Activity, 
-  Cpu, 
-  HelpCircle, 
-  TrendingUp, 
-  Users, 
   Building2, 
   Target, 
-  Compass, 
-  CheckCircle,
-  FileText,
-  AlertTriangle,
-  Lightbulb,
   Terminal,
   Loader2,
-  Lock
+  CheckCircle,
+  Compass
 } from "lucide-react";
 
 const INDUSTRIES = [
@@ -64,9 +53,8 @@ export default function DiagnosticForm() {
   });
 
   const [isLoading, setIsLoading] = useState(false);
-  const [result, setResult] = useState<DiagnosticResult | null>(null);
+  const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"summary" | "swot" | "pillars" | "timeline" | "architecture">("summary");
 
   const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -82,10 +70,9 @@ export default function DiagnosticForm() {
 
     setIsLoading(true);
     setError(null);
-    setResult(null);
 
     try {
-      const response = await fetch("/api/gemini/diagnostic", {
+      const response = await fetch("/api/diagnostic", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(formData),
@@ -93,18 +80,12 @@ export default function DiagnosticForm() {
 
       if (!response.ok) {
         const errData = await response.json();
-        throw new Error(errData.error || "Failed to complete AI strategy mapping.");
+        throw new Error(errData.error || "Failed to submit.");
       }
 
-      const data = await response.json();
-      setResult(data);
-      setActiveTab("summary");
+      setSubmitted(true);
     } catch (err: any) {
-      console.warn("AI Diagnostic backend failed, falling back to cached standard models:", err);
-      // Fallback to high-quality local template so user is NEVER blocked
-      setError("We encountered a service alignment delay (typical when Gemini API keys are not fully verified). For preview purposes, we have generated our signature SKARTO high-fidelity diagnostic framework instead.");
-      setResult(MOCK_DIAGNOSTIC_RESPONSE);
-      setActiveTab("summary");
+      setError(err.message || "Something went wrong. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -283,7 +264,7 @@ export default function DiagnosticForm() {
           <div className="lg:col-span-7 flex flex-col h-full min-h-[550px] bg-stone-900/30 border border-stone-800 rounded-lg p-6 sm:p-8 relative">
             
             <AnimatePresence mode="wait">
-              {!result && !isLoading && (
+              {!submitted && !isLoading && (
                 <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
@@ -297,7 +278,7 @@ export default function DiagnosticForm() {
                     Awaiting Business Parameters
                   </h3>
                   <p className="text-stone-500 text-sm max-w-sm font-normal">
-                    Submit your enterprise variables on the left to activate SKARTO's decision engine and generate a high-end advisory dossier.
+                    Fill in your details on the left and we'll get back to you with a tailored advisory assessment.
                   </p>
                 </motion.div>
               )}
@@ -325,317 +306,25 @@ export default function DiagnosticForm() {
                 </motion.div>
               )}
 
-              {result && !isLoading && (
+              {submitted && !isLoading && (
                 <motion.div
                   initial={{ opacity: 0, y: 15 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.5 }}
-                  className="flex flex-col h-full"
+                  className="flex flex-col items-center justify-center text-center my-auto py-12"
                 >
-                  {/* Alert banner if error occurred but fallback activated */}
-                  {error && (
-                    <div className="mb-6 p-4 rounded bg-[#2563EB]/10 border border-[#2563EB]/30 flex items-start gap-3">
-                      <AlertTriangle className="w-4.5 h-4.5 text-[#2563EB] shrink-0 mt-0.5" />
-                      <p className="text-stone-300 text-2xs font-mono leading-relaxed">{error}</p>
-                    </div>
-                  )}
-
-                  {/* Header metadata */}
-                  <div className="mb-6 pb-4 border-b border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
-                      <span className="font-mono text-3xs text-stone-500 uppercase tracking-widest">
-                        Advisory Dossier for
-                      </span>
-                      <h4 className="text-2xl font-black text-white tracking-tight">
-                        {formData.businessName}
-                      </h4>
-                    </div>
-                    <span className="font-mono text-2xs bg-indigo-500/15 text-indigo-400 border border-indigo-500/30 px-2.5 py-1 rounded-md uppercase self-start">
-                      {formData.industry.split(" ")[0]} Vertical
-                    </span>
+                  <div className="w-16 h-16 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mb-6">
+                    <CheckCircle className="w-8 h-8 text-emerald-400" />
                   </div>
-
-                  {/* Tabs control */}
-                  <div className="flex flex-wrap gap-1.5 border-b border-stone-800 pb-4 mb-6">
-                    {(["summary", "swot", "pillars", "timeline", "architecture"] as const).map((tab) => (
-                      <button
-                        key={tab}
-                        onClick={() => setActiveTab(tab)}
-                        className={`px-3 py-1.5 rounded text-2xs font-mono font-bold uppercase transition-all duration-300 cursor-pointer ${
-                          activeTab === tab
-                            ? "bg-stone-800 text-white border border-stone-700"
-                            : "text-stone-400 hover:text-stone-200 hover:bg-stone-900/60"
-                        }`}
-                      >
-                        {tab === "summary" && "Appraisal"}
-                        {tab === "swot" && "SWOT"}
-                        {tab === "pillars" && "Strategic Pillars"}
-                        {tab === "timeline" && "Timeline"}
-                        {tab === "architecture" && "Tech & Concept"}
-                      </button>
-                    ))}
-                  </div>
-
-                  {/* Tab Contents */}
-                  <div className="flex-grow">
-                    <AnimatePresence mode="wait">
-                      
-                      {/* Summary Tab */}
-                      {activeTab === "summary" && (
-                        <motion.div
-                          key="summary-tab"
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          exit={{ opacity: 0 }}
-                          className="space-y-6"
-                        >
-                          <div className="p-6 bg-stone-900/60 border border-stone-900 rounded relative overflow-hidden">
-                            <span className="font-mono text-3xs text-[#2563EB] uppercase tracking-widest font-black block mb-3">
-                              EXECUTIVE APPRAISAL BRIEF
-                            </span>
-                            <p className="text-stone-200 text-sm md:text-base leading-relaxed font-normal italic">
-                              "{result.executiveSummary}"
-                            </p>
-                          </div>
-
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div className="bg-stone-900/20 border border-stone-900 p-5 rounded flex items-start gap-3">
-                              <Building2 className="w-5 h-5 text-[#2563EB] shrink-0 mt-0.5" />
-                              <div>
-                                <h5 className="font-sans text-xs font-bold text-white uppercase tracking-wider mb-1">
-                                  Current Footprint
-                                </h5>
-                                <p className="text-stone-400 text-xs">
-                                  {formData.businessSize}
-                                </p>
-                              </div>
-                            </div>
-
-                            <div className="bg-stone-900/20 border border-stone-900 p-5 rounded flex items-start gap-3">
-                              <Target className="w-5 h-5 text-[#2563EB] shrink-0 mt-0.5" />
-                              <div>
-                                <h5 className="font-sans text-xs font-bold text-white uppercase tracking-wider mb-1">
-                                  Primary Market Aim
-                                </h5>
-                                <p className="text-stone-400 text-xs">
-                                  {formData.targetMarket || "Global/Enterprise Tier"}
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        </motion.div>
-                      )}
-
-                      {/* SWOT Tab */}
-                      {activeTab === "swot" && (
-                        <motion.div
-                          key="swot-tab"
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          exit={{ opacity: 0 }}
-                          className="grid grid-cols-1 sm:grid-cols-2 gap-4"
-                        >
-                          {/* Strengths */}
-                          <div className="bg-stone-900/20 border border-stone-900 p-5 rounded">
-                            <div className="flex items-center gap-2 mb-3 pb-2 border-b border-stone-900/60">
-                              <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
-                              <h5 className="font-mono text-2xs font-black text-white uppercase tracking-wider">
-                                STRENGTHS
-                              </h5>
-                            </div>
-                            <ul className="space-y-2">
-                              {result.swotAnalysis.strengths.map((str, idx) => (
-                                <li key={idx} className="flex gap-2 text-[#D1D5DB]/85 text-xs leading-relaxed">
-                                  <span className="text-[#2563EB] font-bold">•</span>
-                                  <span>{str}</span>
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-
-                          {/* Weaknesses */}
-                          <div className="bg-stone-900/20 border border-stone-900 p-5 rounded">
-                            <div className="flex items-center gap-2 mb-3 pb-2 border-b border-stone-900/60">
-                              <span className="w-2 h-2 rounded-full bg-stone-500" />
-                              <h5 className="font-mono text-2xs font-black text-white uppercase tracking-wider">
-                                WEAKNESSES
-                              </h5>
-                            </div>
-                            <ul className="space-y-2">
-                              {result.swotAnalysis.weaknesses.map((wk, idx) => (
-                                <li key={idx} className="flex gap-2 text-[#D1D5DB]/85 text-xs leading-relaxed">
-                                  <span className="text-stone-500 font-bold">•</span>
-                                  <span>{wk}</span>
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-
-                          {/* Opportunities */}
-                          <div className="bg-stone-900/20 border border-stone-900 p-5 rounded">
-                            <div className="flex items-center gap-2 mb-3 pb-2 border-b border-stone-900/60">
-                              <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
-                              <h5 className="font-mono text-2xs font-black text-white uppercase tracking-wider">
-                                OPPORTUNITIES
-                              </h5>
-                            </div>
-                            <ul className="space-y-2">
-                              {result.swotAnalysis.opportunities.map((opp, idx) => (
-                                <li key={idx} className="flex gap-2 text-[#D1D5DB]/85 text-xs leading-relaxed">
-                                  <span className="text-[#2563EB] font-bold">•</span>
-                                  <span>{opp}</span>
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-
-                          {/* Threats */}
-                          <div className="bg-stone-900/20 border border-stone-900 p-5 rounded">
-                            <div className="flex items-center gap-2 mb-3 pb-2 border-b border-stone-900/60">
-                              <span className="w-2 h-2 rounded-full bg-stone-400" />
-                              <h5 className="font-mono text-2xs font-black text-white uppercase tracking-wider">
-                                THREATS
-                              </h5>
-                            </div>
-                            <ul className="space-y-2">
-                              {result.swotAnalysis.threats.map((thr, idx) => (
-                                <li key={idx} className="flex gap-2 text-[#D1D5DB]/85 text-xs leading-relaxed">
-                                  <span className="text-stone-400 font-bold">•</span>
-                                  <span>{thr}</span>
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        </motion.div>
-                      )}
-
-                      {/* Pillars Tab */}
-                      {activeTab === "pillars" && (
-                        <motion.div
-                          key="pillars-tab"
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          exit={{ opacity: 0 }}
-                          className="space-y-4"
-                        >
-                          {result.strategicPillars.map((pillar, idx) => (
-                            <div key={idx} className="p-5 bg-stone-900/25 border border-stone-900 rounded relative">
-                              <div className="flex items-start justify-between gap-4 mb-2">
-                                <h5 className="font-sans text-sm font-bold text-white">
-                                  {pillar.title}
-                                </h5>
-                                <span className="font-mono text-3xs font-black text-[#2563EB] bg-[#2563EB]/5 px-2 py-0.5 rounded border border-[#2563EB]/10 shrink-0">
-                                  PILLAR 0{idx + 1}
-                                </span>
-                              </div>
-                              <p className="text-[#D1D5DB]/75 text-xs leading-relaxed mb-4">
-                                {pillar.explanation}
-                              </p>
-                              <div className="flex items-center gap-2 text-xs bg-stone-950 p-3 rounded border border-stone-900/40">
-                                <TrendingUp className="w-4 h-4 text-[#2563EB] shrink-0" />
-                                <span className="font-mono text-3xs text-stone-400 uppercase tracking-widest shrink-0">
-                                  EXPECTED IMPACT INDEX:
-                                </span>
-                                <span className="text-[#2563EB] font-bold text-2xs ml-1 font-mono">
-                                  {pillar.impactMeasure}
-                                </span>
-                              </div>
-                            </div>
-                          ))}
-                        </motion.div>
-                      )}
-
-                      {/* Timeline Tab */}
-                      {activeTab === "timeline" && (
-                        <motion.div
-                          key="timeline-tab"
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          exit={{ opacity: 0 }}
-                          className="space-y-6"
-                        >
-                          <div className="space-y-4 relative pl-4 before:absolute before:left-1 before:top-2 before:bottom-2 before:w-0.5 before:bg-stone-900">
-                            {result.gtmTimeline.map((item, idx) => (
-                              <div key={idx} className="relative">
-                                {/* Timeline Dot */}
-                                <div className="absolute -left-5 top-1.5 w-2 h-2 rounded-full bg-[#2563EB] border-2 border-stone-950 shadow-md shadow-[#2563EB]/10" />
-                                
-                                <div className="p-4 bg-stone-900/15 border border-stone-900 rounded">
-                                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2">
-                                    <h5 className="font-sans text-xs font-bold text-white uppercase tracking-wider">
-                                      {item.phase}
-                                    </h5>
-                                    <span className="font-mono text-3xs text-[#2563EB] font-semibold uppercase">
-                                      {item.duration}
-                                    </span>
-                                  </div>
-                                  <ul className="space-y-1.5">
-                                    {item.objectives.map((obj, oIdx) => (
-                                      <li key={oIdx} className="flex items-start gap-2 text-[#D1D5DB]/80 text-xs leading-relaxed">
-                                        <CheckCircle className="w-3.5 h-3.5 text-[#2563EB] shrink-0 mt-0.5" />
-                                        <span>{obj}</span>
-                                      </li>
-                                    ))}
-                                  </ul>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </motion.div>
-                      )}
-
-                      {/* Architecture & Concept Tab */}
-                      {activeTab === "architecture" && (
-                        <motion.div
-                          key="architecture-tab"
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          exit={{ opacity: 0 }}
-                          className="space-y-6"
-                        >
-                          {/* Tech Stack */}
-                          <div className="p-5 bg-stone-900/20 border border-stone-900 rounded">
-                            <div className="flex items-center gap-2 mb-3">
-                              <Cpu className="w-4.5 h-4.5 text-[#2563EB]" />
-                              <h5 className="font-mono text-2xs font-black text-white uppercase tracking-wider">
-                                RECOMMENDED CORE ARCHITECTURE LAYERS
-                              </h5>
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                              {result.technologyStack.map((tech, idx) => (
-                                <div key={idx} className="bg-stone-950 p-3 rounded border border-stone-900/60 flex flex-col justify-between">
-                                  <span className="font-mono text-3xs text-stone-500 uppercase tracking-widest block mb-2">
-                                    LAYER 0{idx + 1}
-                                  </span>
-                                  <p className="text-stone-200 text-xs leading-tight font-medium">
-                                    {tech}
-                                  </p>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-
-                          {/* IDEO Concept */}
-                          <div className="p-5 bg-stone-900/20 border border-stone-900 rounded relative overflow-hidden">
-                            <div className="absolute top-4 right-4 text-[#2563EB]/10">
-                              <Lightbulb className="w-16 h-16 stroke-[1]" />
-                            </div>
-                            <div className="flex items-center gap-2 mb-3">
-                              <Lightbulb className="w-4.5 h-4.5 text-[#2563EB]" />
-                              <h5 className="font-mono text-2xs font-black text-white uppercase tracking-wider">
-                                IDEO-INSPIRED CREATIVE CONCEPT
-                              </h5>
-                            </div>
-                            <p className="text-[#D1D5DB]/80 text-xs leading-relaxed relative z-10">
-                              {result.ideationConcept}
-                            </p>
-                          </div>
-                        </motion.div>
-                      )}
-
-                    </AnimatePresence>
-                  </div>
-
+                  <h3 className="text-2xl font-black text-white tracking-tight mb-3">
+                    Thank You, {formData.businessName}
+                  </h3>
+                  <p className="text-stone-400 text-sm max-w-md leading-relaxed">
+                    Your diagnostic information has been received. Our principal advisory team will review your submission and reach out within 24-48 hours with a preliminary strategic assessment.
+                  </p>
+                  <p className="text-stone-500 text-xs mt-4 font-mono uppercase tracking-wider">
+                    We look forward to building your growth blueprint.
+                  </p>
                 </motion.div>
               )}
             </AnimatePresence>

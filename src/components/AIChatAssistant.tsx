@@ -1,18 +1,13 @@
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { MessageSquare, X, Send, Zap, Bot, ArrowUpRight, HelpCircle, User, Loader2 } from "lucide-react";
-
-interface Message {
-  role: "user" | "assistant";
-  content: string;
-}
+import { X, Send, Zap, Bot, ArrowUpRight, User, Loader2 } from "lucide-react";
 
 export default function AIChatAssistant() {
   const [isOpen, setIsOpen] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([
+  const [messages, setMessages] = useState<{ role: string; content: string }[]>([
     {
       role: "assistant",
-      content: "Welcome to SKARTO Advisors. I am your strategic AI liaison. Specify your current growth bottleneck or select an advisory prompt below to construct your roadmap.",
+      content: "Welcome to SKARTO. Send us your inquiry and our team will respond within 24 hours.",
     },
   ]);
   const [inputValue, setInputValue] = useState("");
@@ -20,55 +15,38 @@ export default function AIChatAssistant() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const preseededPrompts = [
-    { label: "Analyze GTM Runway", text: "Help me evaluate my current GTM Strategy. What are the key phases for market penetration?" },
-    { label: "Accelerate EBITDA", text: "How does SKARTO's Business Consultancy optimize our EBITDA margins and resolve core bottlenecks?" },
-    { label: "AI & Tech Roadmap", text: "What AI Solutions and technology frameworks does SKARTO recommend for high-growth SaaS startups?" },
-    { label: "Book Principal Advisory", text: "How do I book a 1-on-1 strategy session with the SKARTO principal partners?" },
+    { label: "GTM Strategy", text: "I'd like to discuss GTM strategy for my startup." },
+    { label: "Business Consultancy", text: "Tell me about your business consultancy services." },
+    { label: "Digital Marketing", text: "I need help with digital marketing for my brand." },
+    { label: "Book a Session", text: "I want to book a strategy session." },
   ];
 
-  // Auto scroll to bottom
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
   useEffect(() => {
-    if (isOpen) {
-      scrollToBottom();
-    }
+    if (isOpen) scrollToBottom();
   }, [messages, isOpen]);
 
   const handleSendMessage = async (textToSend: string) => {
     if (!textToSend.trim()) return;
 
-    const userMessage: Message = { role: "user", content: textToSend };
-    setMessages((prev) => [...prev, userMessage]);
+    setMessages((prev) => [...prev, { role: "user", content: textToSend }]);
     setInputValue("");
     setIsLoading(true);
 
     try {
-      const response = await fetch("/api/gemini/chat", {
+      const response = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message: textToSend,
-          history: messages.slice(-8), // Send recent message history for context
-        }),
+        body: JSON.stringify({ message: textToSend }),
       });
 
-      const data = await response.json();
-      if (response.ok && data.text) {
-        setMessages((prev) => [...prev, { role: "assistant", content: data.text }]);
-      } else {
-        throw new Error(data.error || "Advisory API connection failed.");
-      }
-    } catch (err: any) {
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: "assistant",
-          content: `Advisory Link offline: ${err.message || "Please configure your GEMINI_API_KEY in Settings."}. Feel free to book a direct strategy session above.`,
-        },
-      ]);
+      if (!response.ok) throw new Error("Failed to send.");
+      setMessages((prev) => [...prev, { role: "assistant", content: "Thank you. We have received your inquiry and will get back to you shortly." }]);
+    } catch {
+      setMessages((prev) => [...prev, { role: "assistant", content: "Could not send your message. Please try again or email us directly." }]);
     } finally {
       setIsLoading(false);
     }
@@ -88,8 +66,8 @@ export default function AIChatAssistant() {
               onClick={() => setIsOpen(true)}
               className="flex items-center gap-2 px-4 py-3 bg-[#2563EB] text-white font-mono font-bold text-xs uppercase tracking-widest rounded-full shadow-2xl shadow-[#2563EB]/20 cursor-pointer border border-[#2563EB]/40 group hover:bg-[#1D4ED8] transition-all"
             >
-              <Bot className="w-4 h-4 animate-pulse" />
-              <span>SKARTO AI Advisory</span>
+              <Zap className="w-4 h-4" />
+              <span>SKARTO Inquiry</span>
             </motion.button>
           )}
         </AnimatePresence>
@@ -111,11 +89,11 @@ export default function AIChatAssistant() {
                   </div>
                   <div>
                     <h4 className="text-xs font-bold text-white uppercase tracking-wider font-mono">
-                      SKARTO Advisory AI
+                      SKARTO Contact
                     </h4>
                     <span className="text-[10px] text-stone-500 font-mono flex items-center gap-1.5 uppercase">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
-                      Senior Consultant Online
+                      Replies within 24h
                     </span>
                   </div>
                 </div>
@@ -181,7 +159,7 @@ export default function AIChatAssistant() {
               {messages.length === 1 && (
                 <div className="px-4 py-2 border-t border-stone-900 bg-[#050505] space-y-1.5">
                   <span className="text-[10px] font-mono uppercase tracking-widest text-stone-500 block mb-1">
-                    Select Strategic Advisory Domain:
+                    Quick Inquiry:
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {preseededPrompts.map((p, i) => (
@@ -208,7 +186,7 @@ export default function AIChatAssistant() {
               >
                 <input
                   type="text"
-                  placeholder="Inquire about GTM strategy, technology core..."
+                  placeholder="Ask about our services..."
                   value={inputValue}
                   onChange={(e) => setInputValue(e.target.value)}
                   disabled={isLoading}
